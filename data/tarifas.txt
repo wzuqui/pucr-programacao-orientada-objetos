@@ -1,0 +1,6 @@
+# Valores padrão do sistema
+valorHoraAvulso=10
+diariaAvulso=60
+ingressoEstudante=20
+diariaEmpresa=70
+multaEmpresaPorDia=30

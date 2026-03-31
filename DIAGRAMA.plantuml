@@ -1,0 +1,152 @@
+@startuml
+skinparam classAttributeIconSize 0
+
+class App {
+  - #prompt
+  - #cadastroClientes
+  - #registroEntradasSaidas
+  - #relatoriosGerenciais
+  - #clientesRepository
+  - #registrosRepository
+  - #bloqueiosRepository
+  + executar()
+  + salvar()
+  - #cadastrarCliente()
+  - #listarClientes()
+  - #listarVeiculosEstacionados()
+  - #autorizarEntrada()
+  - #processarSaida()
+  - #menuRelatorios()
+  - #imprimirArrecadacaoPorPeriodo(inicio, fim)
+  - #imprimirTop10(ano)
+  - #formatarData(data)
+  - #formatarDataHora(data)
+}
+
+class RelatoriosGerenciais {
+  - #registroEntradasSaidas
+  - #cadastroClientes
+  + totalArrecadadoPorPeriodo(inicio, fim, tipos)
+  + situacaoCliente(cpfCnpj)
+  + registrosClientePorPeriodo(cpfCnpj, inicio, fim)
+  + registrosAvulsoPorPeriodo(placa, inicio, fim)
+  + listarImpedidos()
+  + top10ClientesMaisFrequentes(ano)
+  - #filtrarTickets(filtro)
+}
+
+class RegistroEntradasSaidas {
+  - #tickets
+  - #ticketsAbertosPorPlaca
+  - #placasAvulsasBloqueadas
+  - #cadastroClientes
+  - #tarifas
+  + carregarTicket(ticket)
+  + autorizarEntrada(placa, dataEntrada)
+  + processarSaida(placa, dataSaida, valorPago, recusaPagamento)
+  + consultarTicketAbertoPorPlaca(placa)
+  + listarImpedidos()
+  + carregarPlacaAvulsaBloqueada(placa)
+  + listarPlacasAvulsasBloqueadas()
+  + toCSVLines()
+  - #validarEntradaPreCadastrado(cliente, placa)
+  - #calcularCobrancaAvulso(ticket, dataSaida, valorPago, recusaPagamento)
+  - #calcularCobrancaCliente(ticket, dataSaida)
+  - #calcularValorAvulso(dataEntrada, dataSaida)
+}
+
+class TicketEstacionamento {
+  - #codigo
+  - #placa
+  - #tipoCliente
+  - #clienteId
+  - #dataEntrada
+  - #dataSaida
+  - #custo
+  - #descontoId
+  - #valorDesconto
+  - #valorDevido
+  - #valorPago
+  + registrarSaida(dadosSaida)
+  + toCSVLine()
+}
+
+class CadastroClientes {
+  - #clientes
+  - #clientesPorPlaca
+  + cadastrar(cliente)
+  + consultarPorCpfCnpj(cpfCnpj)
+  + consultarPorPlaca(placa)
+  + adicionarPlaca(cpfCnpj, placa)
+  + removerPlaca(cpfCnpj, placa)
+  + listarTodos()
+  + listarImpedidos()
+  + toCSVLines()
+  - #garantirPlacaDisponivel(placa)
+  - #reconstruirIndicePlacas()
+}
+
+abstract class Cliente {
+  - #cpfCnpj
+  - #nome
+  - #placas
+  + listarPlacas()
+  + possuiPlaca(placa)
+  + adicionarPlaca(placa)
+  + removerPlaca(placa)
+  + obterLimiteDePlacas()
+  + calcularCobranca(dataEntrada, dataSaida, tarifas)
+  - #validarLimitePlacasAoAdicionar()
+}
+
+class Estudante {
+  - #saldo
+  + carregarSaldo(valor)
+  + estaBloqueado()
+  + obterLimiteDePlacas()
+  + calcularCobranca(dataEntrada, dataSaida, tarifas)
+  - #contarDiariasPorVirada(dataEntrada, dataSaida)
+}
+
+class Professor {
+  + obterLimiteDePlacas()
+  + calcularCobranca(dataEntrada, dataSaida, tarifas)
+}
+
+class Empresa {
+  - #debito
+  - #inadimplente
+  + estaInadimplente()
+  + quitarDebito()
+  + calcularCobranca(dataEntrada, dataSaida, tarifas)
+  - #contarDiariasPorVirada(dataEntrada, dataSaida)
+}
+
+App --> RelatoriosGerenciais
+App --> RegistroEntradasSaidas
+App --> CadastroClientes
+
+RelatoriosGerenciais ..> RegistroEntradasSaidas : consulta
+RelatoriosGerenciais ..> CadastroClientes : consulta
+RelatoriosGerenciais ..> TicketEstacionamento : usa dados
+
+RegistroEntradasSaidas --> "0..*" TicketEstacionamento : registra
+RegistroEntradasSaidas ..> CadastroClientes : consulta
+
+CadastroClientes "1" o-- "*" Cliente : gerencia
+
+Cliente <|-- Estudante
+Cliente <|-- Professor
+Cliente <|-- Empresa
+
+note right of Cliente
+  Cliente avulso nao e classe explicita.
+  O fluxo avulso e identificado pela placa
+  e controlado em RegistroEntradasSaidas.
+end note
+
+note right of RelatoriosGerenciais
+  O top 10 considera clientes pre-cadastrados
+  e clientes avulsos identificados pela placa.
+end note
+@enduml
